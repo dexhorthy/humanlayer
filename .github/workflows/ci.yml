@@ -155,7 +155,18 @@ jobs:
         run: bun turbo run build:linux
 
   test-unit:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: test-unit
+            filters: "!@humanlayer/riptide-ui !@humanlayer/riptide-daemon"
+          - name: test-unit-ui
+            filters: "@humanlayer/riptide-ui"
+          - name: test-unit-daemon
+            filters: "@humanlayer/riptide-daemon"
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -176,10 +187,12 @@ jobs:
         run: bun install -g @anthropic-ai/claude-code
 
       - name: Run script tests
+        if: matrix.name == 'test-unit'
         run: bun run test:scripts
 
       - name: Run unit test suite
         env:
+          UNIT_TEST_FILTERS: ${{ matrix.filters }}
           VITE_PUBLIC_SYNC_ORIGIN: http://localhost:8888
           DATABASE_URL: postgresql://postgres:notarealpassword@localhost:5432/postgres
           READ_REPLICA_DATABASE_URL: postgresql://postgres:notarealpassword@localhost:5432/postgres
@@ -188,7 +201,9 @@ jobs:
           HUMANLAYER_TEST_POSTGRES_DATABASE_URL_TEMPLATE: postgresql://postgres:humanlayer_test_password@127.0.0.1:55432/{database}
           HUMANLAYER_TEST_ELECTRIC_URL: http://127.0.0.1:13030
           HUMANLAYER_TEST_ELECTRIC_SECRET: humanlayer_test_secret
-        run: bun run test:ci:unit
+        run: |
+          read -r -a filters <<< "$UNIT_TEST_FILTERS"
+          bun run test:ci:unit "${filters[@]/#/--filter=}"
 
       - name: Check for test result artifacts
         id: test-artifacts
@@ -206,7 +221,7 @@ jobs:
         if: always() && steps.test-artifacts.outputs.found == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: test-unit-results
+          name: ${{ matrix.name }}-results
           path: |
             **/coverage/
             **/test-results/
@@ -233,8 +248,23 @@ jobs:
       - name: Install Claude Code
         run: bun install -g @anthropic-ai/claude-code
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Durable Streams test image
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          files: docker-compose.test.yml
+          targets: durable-streams
+          load: true
+          set: |
+            durable-streams.cache-from=type=gha,scope=durable-streams-test
+            durable-streams.cache-to=type=gha,scope=durable-streams-test,ignore-error=true
+
       - name: Run service-sensitive test suite
         env:
+          TEST_SERVICES_IMAGE_PREBUILT: "true"
           VITE_PUBLIC_SYNC_ORIGIN: http://localhost:8888
           DATABASE_URL: postgresql://postgres:notarealpassword@localhost:5432/postgres
           READ_REPLICA_DATABASE_URL: postgresql://postgres:notarealpassword@localhost:5432/postgres
@@ -268,11 +298,10 @@ jobs:
           retention-days: 7
 
   # Aggregate gate: keeps a single stable `test` status check (required by
-  # branch protection) green only when both the parallel
-  # test-unit and test-services jobs pass. Does no work itself.
+  # branch protection) green only when all unit shards and test-services pass.
   test:
     runs-on: ubuntu-latest
     needs: [test-unit, test-services]
     steps:
       - name: Confirm split test jobs passed
-        run: echo "test-unit and test-services passed"
+        run: echo "Unit shards and service tests passed"

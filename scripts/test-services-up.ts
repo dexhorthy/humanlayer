@@ -31,19 +31,22 @@ async function runPhase(label: string, command: string[]): Promise<void> {
 }
 
 const totalStart = performance.now()
+const imagePrebuilt = process.env.TEST_SERVICES_IMAGE_PREBUILT === 'true'
 
 // Build any locally-built images (e.g. durable-streams) as a distinct phase so
 // the Docker build cost is visible separately from image pulls and container
 // startup. `up -d` would build implicitly, but timing it on its own makes it
 // obvious in the logs when the build cache is cold vs warm.
-await runPhase('build images', getExternalTestServicesComposeArgs(['build']))
+if (!imagePrebuilt) await runPhase('build images', getExternalTestServicesComposeArgs(['build']))
 
 // Pull only upstream images that are not already available locally. This keeps
 // repeat local runs independent of registry availability while still populating
 // a fresh developer or CI environment.
 await runPhase('pull missing images', getExternalTestServicesComposeArgs(['pull', '--ignore-buildable', '--policy', 'missing']))
 
-await runPhase('start containers', getExternalTestServicesComposeArgs(['up', '-d', '--remove-orphans']))
+const upArgs = ['up', '-d', '--remove-orphans']
+if (imagePrebuilt) upArgs.push('--no-build')
+await runPhase('start containers', getExternalTestServicesComposeArgs(upArgs))
 
 const totalSeconds = ((performance.now() - totalStart) / 1000).toFixed(1)
 console.log(`[test-services] services up in ${totalSeconds}s (waiting for readiness next)`)
