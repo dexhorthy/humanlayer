@@ -171,6 +171,10 @@ jobs:
             filters: "!@humanlayer/riptide-ui !@humanlayer/riptide-daemon"
           - name: test-unit-ui
             filters: "@humanlayer/riptide-ui"
+            shard: 1/2
+          - name: test-unit-ui-2
+            filters: "@humanlayer/riptide-ui"
+            shard: 2/2
           - name: test-unit-daemon
             filters: "@humanlayer/riptide-daemon"
     steps:
@@ -199,6 +203,7 @@ jobs:
       - name: Run unit test suite
         env:
           UNIT_TEST_FILTERS: ${{ matrix.filters }}
+          UNIT_TEST_SHARD: ${{ matrix.shard }}
           VITE_PUBLIC_SYNC_ORIGIN: http://localhost:8888
           DATABASE_URL: postgresql://postgres:notarealpassword@localhost:5432/postgres
           READ_REPLICA_DATABASE_URL: postgresql://postgres:notarealpassword@localhost:5432/postgres
@@ -209,7 +214,11 @@ jobs:
           HUMANLAYER_TEST_ELECTRIC_SECRET: humanlayer_test_secret
         run: |
           read -r -a filters <<< "$UNIT_TEST_FILTERS"
-          bun run test:ci:unit "${filters[@]/#/--filter=}"
+          args=("${filters[@]/#/--filter=}")
+          if [[ -n "$UNIT_TEST_SHARD" ]]; then
+            args+=(-- "--shard=$UNIT_TEST_SHARD")
+          fi
+          bun run test:ci:unit "${args[@]}"
 
       - name: Check for test result artifacts
         id: test-artifacts

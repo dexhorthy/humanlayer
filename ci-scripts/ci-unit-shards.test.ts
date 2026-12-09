@@ -16,15 +16,25 @@ async function unitTasks(filters: string[] = []): Promise<string[]> {
 	return tasks.filter(({ command }) => command).map(({ taskId }) => taskId)
 }
 
-test('CI unit shards run every unit task exactly once', async () => {
+test('CI unit matrix covers every unit task with no missing or overlapping shards', async () => {
 	const { stdout } = await exec('bun', [
 		'-e',
 		"const workflow = Bun.YAML.parse(await Bun.file('.github/workflows/ci.yml').text()); console.log(JSON.stringify(workflow.jobs['test-unit'].strategy.matrix.include))",
 	])
-	const matrix = JSON.parse(stdout) as { filters: string }[]
-	const [all, ...shards] = await Promise.all([
+	const matrix = JSON.parse(stdout) as { filters: string; shard?: string }[]
+	const groups = Map.groupBy(matrix, ({ filters }) => filters)
+	const [all, ...groupsOfTasks] = await Promise.all([
 		unitTasks(),
-		...matrix.map(({ filters }) => unitTasks(filters.split(' '))),
+		...Array.from(groups, async ([filters, rows]) => ({ rows, tasks: await unitTasks(filters.split(' ')) })),
 	])
-	expect(shards.flat().sort()).toEqual(all.sort())
+	expect(groupsOfTasks.flatMap(({ tasks }) => tasks).sort()).toEqual(all.sort())
+
+	for (const { rows, tasks } of groupsOfTasks) {
+		if (rows.length === 1) {
+			expect(rows[0]?.shard).toBeUndefined()
+		} else {
+			expect(tasks).toEqual(['@humanlayer/riptide-ui#test'])
+			expect(rows.map(({ shard }) => shard).sort()).toEqual(rows.map((_, i) => `${i + 1}/${rows.length}`).sort())
+		}
+	}
 })
