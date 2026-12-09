@@ -124,4 +124,15 @@ describe('api/sessions/launch title generation', () => {
 		expect(generateSessionTitle).not.toHaveBeenCalled()
 		expect(await storedTitle(result.session.id)).toBe('Investigate login')
 	})
+
+	test('keeps the session when title generation fails', async () => {
+		vi.mocked(generateSessionTitle).mockClear()
+		vi.mocked(generateSessionTitle).mockRejectedValueOnce(new Error('Title provider unavailable'))
+
+		const result = await call(launchSessionProcedure, launchInput(null), { context: makeContext() })
+
+		await waitForPendingSessionTitleGenerations()
+		expect(generateSessionTitle).toHaveBeenCalledTimes(1)
+		expect(await storedTitle(result.session.id)).toBeNull()
+	})
 })
