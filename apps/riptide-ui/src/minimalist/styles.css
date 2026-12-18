@@ -828,13 +828,16 @@
 		overflow: hidden;
 	}
 	.cmd .h {
-		font-size: 11.5px;
 		color: var(--fg-3);
 		padding: 7px 12px 0;
 	}
+	.cmd .h,
+	.cmd .f {
+		font-size: calc(var(--chat-font-size) * 11.5 / 13.5);
+	}
 	.cmd pre {
 		font-family: var(--mono);
-		font-size: 12px;
+		font-size: calc(var(--chat-font-size) * 12 / 13.5);
 		padding: 6px 12px;
 		white-space: pre-wrap;
 		color: var(--fg-2);
@@ -847,7 +850,6 @@
 	.cmd .f {
 		display: flex;
 		justify-content: flex-end;
-		font-size: 11.5px;
 		color: var(--fg-3);
 		padding: 0 12px 8px;
 		gap: 4px;
@@ -870,7 +872,7 @@
 		gap: 8px;
 		padding: 7px 12px;
 		border-bottom: 1px solid var(--line);
-		font-size: 12px;
+		font-size: calc(var(--chat-font-size) * 12 / 13.5);
 	}
 	.diffcard .h .sp {
 		flex: 1;
@@ -916,6 +918,7 @@
 	}
 	.diffcard.edits .h {
 		border-bottom: 0;
+		font-size: 12px;
 	}
 	.step .t b,
 	.diffcard.edits .h b {
@@ -951,9 +954,9 @@
 	}
 	.dl {
 		font-family: var(--mono);
-		font-size: 12px;
+		font-size: calc(var(--chat-font-size) * 12 / 13.5);
 		display: flex;
-		line-height: 19px;
+		line-height: calc(19 / 12);
 	}
 	.dl .n {
 		width: 40px;
@@ -1911,6 +1914,7 @@
 		border-left: 1.5px solid var(--line-2);
 		margin: 4px 0 8px 6px;
 		padding-left: 14px;
+		font-size: calc(var(--chat-font-size) * 13 / 13.5);
 	}
 	.think {
 		color: var(--fg-3);
