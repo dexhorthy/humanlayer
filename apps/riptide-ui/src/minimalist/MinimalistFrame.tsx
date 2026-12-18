@@ -9,18 +9,24 @@ import { WiredUpdateNotices } from './components/UpdateNotices'
 import { useMinimalistDark, useWindowAppearance } from './lib/color-scheme'
 import { storedWidthStyle } from './lib/panel-widths'
 import { MinimalistPortalContext } from './lib/portal'
-import { UiProvider } from './lib/ui-state'
+import { UiProvider, useUi } from './lib/ui-state'
 
 import './styles.css'
 
 function Frame({ children }: { children: ReactNode }) {
+	const { chatFontSize } = useUi()
 	const dark = useMinimalistDark()
 	useWindowAppearance()
 	const [portal, setPortal] = useState<HTMLDivElement | null>(null)
 	// Read once: after that, resize handles set these variables on this element directly.
 	const [widths] = useState(storedWidthStyle)
 	return (
-		<div className={`minimalist-ui${dark ? ' dark' : ''}`} style={widths} data-testid="minimalist-interface">
+		<div
+			className={`minimalist-ui${dark ? ' dark' : ''}`}
+			style={widths}
+			data-testid="minimalist-interface"
+			data-chat-font-size={chatFontSize}
+		>
 			<MinimalistPortalContext.Provider value={portal}>
 				<div className="minimalist-frame">
 					<TabShortcuts />

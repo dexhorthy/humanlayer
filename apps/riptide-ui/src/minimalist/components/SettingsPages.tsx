@@ -19,7 +19,7 @@ import {
 } from '@/minimalist/lib/os-notifications'
 import { sessionName } from '@/minimalist/lib/session-name'
 import { SHORTCUTS } from '@/minimalist/lib/shortcuts'
-import { type ThemePreference, useUi } from '@/minimalist/lib/ui-state'
+import { type ChatFontSize, type ThemePreference, useUi } from '@/minimalist/lib/ui-state'
 import { useAction } from '@/minimalist/lib/use-action'
 import { useRiptideApi } from '@/orpc/client'
 
@@ -29,8 +29,15 @@ const THEMES: Array<{ value: ThemePreference; label: string }> = [
 	{ value: 'dark', label: 'Dark' },
 ]
 
+const CHAT_FONT_SIZES: Array<{ value: ChatFontSize; label: string }> = [
+	{ value: 'small', label: 'Small' },
+	{ value: 'default', label: 'Default' },
+	{ value: 'large', label: 'Large' },
+	{ value: 'xlarge', label: 'Extra large' },
+]
+
 export function GeneralSettingsPage() {
-	const { theme, setTheme } = useUi()
+	const { theme, setTheme, chatFontSize, setChatFontSize } = useUi()
 	const toggleMinimalist = useToggleMinimalistLayout()
 	const sendKey = useSettingsStore((state) => state.sendMessageKeybinding)
 	const setSendKey = useSettingsStore((state) => state.setSendMessageKeybinding)
@@ -45,6 +52,17 @@ export function GeneralSettingsPage() {
 			<SettingsGroup title="Appearance">
 				<SettingRow label="Theme" description="System follows your computer's light or dark setting">
 					<Segmented label="Theme" value={theme} options={THEMES} onChange={setTheme} />
+				</SettingRow>
+				<SettingRow
+					label="Chat font size"
+					description="Adjust text size in conversations and the message composer."
+				>
+					<Segmented
+						label="Chat font size"
+						value={chatFontSize}
+						options={CHAT_FONT_SIZES}
+						onChange={setChatFontSize}
+					/>
 				</SettingRow>
 				<SettingRow
 					label="Minimalist interface"
