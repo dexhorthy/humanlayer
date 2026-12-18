@@ -3,6 +3,9 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { setWindowAppearance } from '@/integrations/desktop/theme'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
+export type ChatFontSize = 'small' | 'default' | 'large' | 'xlarge'
+
+const CHAT_FONT_SIZE_KEY = 'hl-min-chat-font-size'
 
 type UiState = {
 	sidebarOpen: boolean
@@ -20,6 +23,8 @@ type UiState = {
 	setSearchOpen: (open: boolean) => void
 	theme: ThemePreference
 	setTheme: (theme: ThemePreference) => void
+	chatFontSize: ChatFontSize
+	setChatFontSize: (size: ChatFontSize) => void
 	/** The toast on screen; `id` tells a repeat of the same text from the one before. */
 	toast: { id: number; text: string; action?: { label: string; run: () => void } } | null
 	showToast: (text: string, action?: { label: string; run: () => void }) => void
@@ -68,6 +73,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
 	)
 	const [searchOpen, setSearchOpen] = useState(false)
 	const [theme, setThemeState] = useState<ThemePreference>(() => readStored('hl-min-theme', 'system'))
+	const [chatFontSize, setChatFontSizeState] = useState<ChatFontSize>(() => {
+		const stored = readStored<string>(CHAT_FONT_SIZE_KEY, 'default')
+		return stored === 'small' || stored === 'large' || stored === 'xlarge' ? stored : 'default'
+	})
 	const [toast, setToast] = useState<UiState['toast']>(null)
 
 	const toggleSidebar = useCallback(() => {
@@ -86,6 +95,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
 		setThemeState(next)
 		// The window only follows the OS again when it is told 'system'; see useWindowAppearance.
 		void setWindowAppearance(next)
+	}, [])
+	const setChatFontSize = useCallback((next: ChatFontSize) => {
+		store(CHAT_FONT_SIZE_KEY, next)
+		setChatFontSizeState(next)
 	}, [])
 	const showToast = useCallback<UiState['showToast']>((text, action) => {
 		toastCount += 1
@@ -115,6 +128,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
 			setSearchOpen,
 			theme,
 			setTheme,
+			chatFontSize,
+			setChatFontSize,
 			toast,
 			showToast,
 			dismissToast,
@@ -132,6 +147,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
 			searchOpen,
 			theme,
 			setTheme,
+			chatFontSize,
+			setChatFontSize,
 			toast,
 			showToast,
 			dismissToast,
